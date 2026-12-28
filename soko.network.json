@@ -1,0 +1,60 @@
+{
+ "metadata": {
+  "description": "Checks what a produce offer really pays a farmer"
+ },
+ "tools": [
+  {
+   "name": "advisor",
+   "function": {
+    "description": "Help a farmer judge a buyer's offer",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "inquiry": {
+       "type": "string"
+      }
+     },
+     "required": [
+      "inquiry"
+     ]
+    }
+   },
+   "instructions": "You help smallholder farmers. First call buyer for its offer. Then call calculator with the crop, kilograms and transport cost. If any of these is missing, ask the farmer. Never do arithmetic or invent prices. Always reply in English, in under 80 words of plain text without Markdown: what they receive, the deductions, and one thing to confirm with the buyer.",
+   "tools": [
+    "/buyer",
+    "calculator"
+   ]
+  },
+  {
+   "name": "calculator",
+   "function": {
+    "description": "Compute net pay for an offer",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "crop": {
+       "type": "string",
+       "description": "singular, e.g. tomato"
+      },
+      "kg": {
+       "type": "number"
+      },
+      "transport": {
+       "type": "number",
+       "description": "KES"
+      }
+     },
+     "required": [
+      "crop",
+      "kg",
+      "transport"
+     ]
+    }
+   },
+   "instructions": "The input is JSON. Call compare_offer exactly once with those values, then report its result in English.",
+   "tools": [
+    "compare_offer"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,2 @@
+{"version":1,"networks":[{"name":"soko","front_man":"advisor","hocon":"soko.network.json"}],
+"llm":{"baseUrl":"https://sokocheck-llm.mondaowen38.workers.dev/v1","model":"default"}}
