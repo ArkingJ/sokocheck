@@ -52,7 +52,8 @@ async function read(r,onText){
 export async function run({text,actions,llm,approve,log,onText}){
   const home=await load(new URL('soko',location.href));
   const links=(await json('links.json')).networks.soko||{};
-  const router=llm||home.man.llm;
+  const r0=home.man.llm_router;
+  const router=llm||{baseUrl:r0.base_url,model:r0.model};
   let calls=0,peers=0,offer=null;const end=Date.now()+LIMIT.ms;
 
   async function model(messages,tools,show){

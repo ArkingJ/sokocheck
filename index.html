@@ -11,17 +11,17 @@ button{background:var(--go);color:var(--bg);font-weight:600}#slip:not(:empty){bo
 </style>
 <h1>What will this offer really pay you?</h1>
 <p>Say what you are selling. Agents read the buyer’s terms and work out what reaches your pocket. Demo buyer and prices are fictional.</p>
-<textarea id="q" rows="3" aria-label="Your sale">I have 200 kg of tomatoes and transport costs KES 1500. What will I receive?</textarea>
+<textarea id="ns-input" rows="3" aria-label="Ask about your sale">I have 200 kg of tomatoes and transport costs KES 1500. What will I receive?</textarea>
 <input id="floor" type="number" aria-label="Lowest price you accept per kg" placeholder="Lowest KES per kg you accept (never sent to anyone)">
-<button id="go">Check the offer</button>
+<button id="ns-send">Check the offer</button>
 <div id="slip" aria-live="polite"></div><p id="out" aria-live="polite"></p>
-<details><summary>Use your own model key</summary><input id="base" placeholder="Router base URL"><input id="model" placeholder="Model"><input id="key" type="password" placeholder="API key (kept until you close this tab)"></details>
+<details><summary>Use your own model key</summary><input id="base" placeholder="Router base URL"><input id="model" placeholder="Model"><input id="ns-key" type="password" placeholder="API key (kept until you close this tab)"></details>
 <details><summary>What the agents did</summary><div id="log"></div></details>
 <script type="module">
 import {run} from './runtime.js';
 const $=id=>document.getElementById(id);
 const num={type:'number'};
-const actions={compare_offer:{description:'Calculate and display net pay in KES',effect:'read',
+const actions={site_action_compare_offer:{description:'Calculate and display net pay in KES',effect:'read',
  parameters:{type:'object',properties:{crop:{type:'string'},kg:num,transport:num},required:['crop','kg','transport']},
  handler({crop,kg,transport},o){
   if(!o)throw Error('No published offer yet. Call buyer first');
@@ -35,11 +35,13 @@ const actions={compare_offer:{description:'Calculate and display net pay in KES'
   if(floor){const p=document.createElement('p');p.textContent=net/a.kg>=floor?'Meets your lowest price.':'Below your lowest price.';$('slip').append(p)}
   return {gross,rejected,net,net_per_kg:net/a.kg};
  }}};
-$('go').onclick=async()=>{
- $('go').disabled=true;$('out').textContent='Checking…';$('slip').replaceChildren();$('log').textContent='';
- const byok=$('base').value&&{baseUrl:$('base').value,model:$('model').value,key:$('key').value};
- try{$('out').textContent=(await run({text:$('q').value,actions,llm:byok,onText:t=>$('out').textContent=t.replace(/\*\*/g,''),approve:async m=>confirm(m),log:s=>$('log').textContent+=s+'\n'})).replace(/\*\*/g,'')}
+$('ns-input').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('ns-send').click()}};
+$('ns-send').onclick=async()=>{
+ $('ns-send').disabled=true;$('out').textContent='Checking…';$('slip').replaceChildren();$('log').textContent='';
+ const key=$('ns-key').value,base=$('base').value;
+ const byok=(key||base)&&{baseUrl:base||'https://api.groq.com/openai/v1',model:$('model').value||'openai/gpt-oss-20b',key};
+ try{$('out').textContent=(await run({text:$('ns-input').value,actions,llm:byok,onText:t=>$('out').textContent=t.replace(/\*\*/g,''),approve:async m=>confirm(m),log:s=>$('log').textContent+=s+'\n'})).replace(/\*\*/g,'')}
  catch(e){$('out').textContent=e.message+'. Check the model settings and try again.'}
- $('go').disabled=false;
+ $('ns-send').disabled=false;
 };
 </script>

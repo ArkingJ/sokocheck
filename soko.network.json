@@ -51,9 +51,9 @@
      ]
     }
    },
-   "instructions": "The input is JSON. Call compare_offer exactly once with those values, then report its result in English.",
+   "instructions": "The input is JSON. Call site_action_compare_offer exactly once with those values, then report its result in English.",
    "tools": [
-    "compare_offer"
+    "site_action_compare_offer"
    ]
   }
  ]

@@ -1,2 +1,23 @@
-{"version":1,"networks":[{"name":"soko","front_man":"advisor","hocon":"soko.network.json"}],
-"llm":{"baseUrl":"https://sokocheck-llm.mondaowen38.workers.dev/v1","model":"default"}}
+{
+ "version": 1,
+ "networks": [
+  {
+   "name": "soko",
+   "front_man": "advisor",
+   "hocon": "soko.network.json"
+  }
+ ],
+ "llm_router": {
+  "base_url": "https://sokocheck-llm.mondaowen38.workers.dev/v1",
+  "byok_router": "https://api.groq.com/openai/v1",
+  "model": "default",
+  "mock": false
+ },
+ "allowed_peers": [
+  "https://sokocheck-buyer.mondaowen38.workers.dev"
+ ],
+ "peer_policy": {
+  "mode": "closed",
+  "note": "Contacts only the buyer in links.json, after the visitor agrees."
+ }
+}
