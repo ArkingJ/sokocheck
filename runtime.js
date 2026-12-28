@@ -1,11 +1,11 @@
-const LIMIT={depth:4,calls:12,peers:2,ms:90000};
+const LIMIT={depth:4,calls:14,peers:2,ms:150000};
 const json=async u=>{const r=await fetch(u,{credentials:'omit'});if(!r.ok)throw Error(`Could not load ${u} (${r.status})`);return r.json()};
 
 export function validate(net,front){
   const names=(net.tools||[]).map(a=>a.name);
   if(!names.length||new Set(names).size!==names.length)throw Error('Invalid network: missing or duplicate agents');
   if(!names.includes(front))throw Error('Invalid network: front agent not found');
-  for(const a of net.tools){
+  for(const a of net.tools.filter(x=>!x.toolbox)){
     if(!a.function?.description||!a.instructions)throw Error(`Invalid agent: ${a.name}`);
     for(const t of a.tools||[])if(typeof t!=='string')throw Error('MCP tools are not supported by this runtime');
   }
@@ -54,15 +54,20 @@ export async function run({text,actions,llm,approve,log,onText}){
   const links=(await json('links.json')).networks.soko||{};
   const r0=home.man.llm_router;
   const router=llm||{baseUrl:r0.base_url,model:r0.model};
-  let calls=0,peers=0,offer=null;const end=Date.now()+LIMIT.ms;
+  let calls=0,peers=0,offers={};const end=Date.now()+LIMIT.ms;
 
   async function model(messages,tools,show){
     if(++calls>LIMIT.calls||Date.now()>end)throw Error('Execution limit reached');
     log(`Model call ${calls} to ${new URL(router.baseUrl).origin}`);
-    const r=await fetch(router.baseUrl.replace(/\/$/,'')+'/chat/completions',{method:'POST',
+    let r;
+    for(let tries=0;;tries++){
+    r=await fetch(router.baseUrl.replace(/\/$/,'')+'/chat/completions',{method:'POST',
       signal:AbortSignal.timeout(Math.max(1,end-Date.now())),
       headers:{'Content-Type':'application/json',...(router.key&&{Authorization:'Bearer '+router.key})},
       body:JSON.stringify({model:router.model,stream:true,messages,...(tools.length&&{tools})})});
+    if(r.status!==429||tries>1||Date.now()+15000>end)break;
+    log('Model is busy, waiting 15 seconds');await new Promise(f=>setTimeout(f,15000));
+    }
     if(!r.ok){const t=(await r.text()).slice(0,600);log(t);throw Error(`Model router returned ${r.status}: ${t}`)}
     return read(r,show);
   }
@@ -73,7 +78,7 @@ export async function run({text,actions,llm,approve,log,onText}){
     const map={};
     const tools=(a.tools||[]).map(ref=>{
       const id=ref.replace(/[^\w-]/g,'')||'peer';
-      const local=ctx.net.tools.find(x=>x.name===ref);
+      const local=ctx.net.tools.find(x=>x.name===ref&&!x.toolbox);
       const act=ctx.id===home.id?actions[ref]:null; // peers never get site actions
       const link=ref.startsWith('/')?links[ref.slice(1)]:/^https?:/.test(ref)?ref:null;
       if(!local&&!act&&!link)throw Error(`Unknown tool: ${ref}`);
@@ -97,7 +102,7 @@ export async function run({text,actions,llm,approve,log,onText}){
           else if(t.act){
             checkArgs(t.act.parameters,args);
             if(t.act.effect==='write'&&!await approve(`Allow ${c.function.name} on ${location.origin}?\n${JSON.stringify(args)}`))throw Error('User declined');
-            out=await t.act.handler(args,offer);
+            out=await t.act.handler(args,Object.values(offers));
           }else out=await peer(t.link,String(args.inquiry),stack);
         }catch(e){log(`Error: ${e.message}`);out={error:e.message}}
         msgs.push({role:'tool',tool_call_id:c.id,content:JSON.stringify(out)});
@@ -114,7 +119,7 @@ export async function run({text,actions,llm,approve,log,onText}){
     const o=p.net.metadata?.offer;
     if(o){
       if(typeof o.crop!=='string'||![o.price,o.reject_percent,o.fee].every(v=>Number.isFinite(v)&&v>=0)||o.reject_percent>100)throw Error('Peer published an invalid offer');
-      offer={...o,source:u.origin};
+      offers[u.origin]={...o,name:String(o.name||'Buyer A')};
     }
     // only the request text crosses over: no key, no private context
     return agent(p,p.front,inquiry,[...stack,u.href]);

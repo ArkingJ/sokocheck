@@ -19,9 +19,10 @@
      ]
     }
    },
-   "instructions": "You help smallholder farmers. First call buyer for its offer. Then call calculator with the crop, kilograms and transport cost. If any of these is missing, ask the farmer. Never do arithmetic or invent prices. Always reply in English, in under 80 words of plain text without Markdown: what they receive, the deductions, and one thing to confirm with the buyer.",
+   "instructions": "You help smallholder farmers compare buyers. First call buyer and buyer2. Then call calculator once with the crop, kilograms and transport cost. If any of these is missing, ask the farmer. Never do arithmetic or invent prices. Reply in English, under 80 words, plain text: which buyer pays more take-home, by how much, why, and one thing to confirm. If a buyer could not be loaded, say so.",
    "tools": [
     "/buyer",
+    "/buyer2",
     "calculator"
    ]
   },
@@ -51,10 +52,14 @@
      ]
     }
    },
-   "instructions": "The input is JSON. Call site_action_compare_offer exactly once with those values, then report its result in English.",
+   "instructions": "The input is JSON. Call website_compare_offer exactly once with those values, then report its result in English.",
    "tools": [
-    "site_action_compare_offer"
+    "website_compare_offer"
    ]
+  },
+  {
+   "name": "website_compare_offer",
+   "toolbox": "website_compare_offer"
   }
  ]
 }
